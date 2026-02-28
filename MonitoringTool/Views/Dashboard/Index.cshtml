@@ -1,0 +1,431 @@
+﻿@model MonitoringTool.Models.DashboardViewModel
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Dashboard";
+}
+
+<h4 class="mb-4">🕓 Pending Tasks</h4>
+
+<div id="toastContainer" class="toast-container position-fixed top-0 end-0 p-3"></div>
+
+<!-- Cards -->
+<!-- Tabs -->
+<div class="row mb-4">
+
+    <div class="col-md-4">
+        <div id="tabToday" class="tab-card text-center p-3 tab-active" data-tab="today">
+            <h6 class="text-muted">Today's Pending</h6>
+            <h3 id="cardTodayPending" class="fw-bold text-primary">-</h3>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div id="tabTotal" class="tab-card text-center p-3" data-tab="total">
+            <h6 class="text-muted">Total Pending</h6>
+            <h3 id="cardPending" class="fw-bold text-warning">-</h3>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div id="tabMissed" class="tab-card text-center p-3" data-tab="missed">
+            <h6 class="text-muted">Missed</h6>
+            <h3 id="cardMissed" class="fw-bold text-danger">-</h3>
+        </div>
+    </div>
+
+</div>
+
+<style>
+    .tab-card {
+        border: 1px solid #e4e4e4;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.15s;
+        background: #ffffff;
+    }
+
+        .tab-card:hover {
+            box-shadow: 0px 0px 6px rgba(0,0,0,0.15);
+        }
+
+    .tab-active {
+        border: 2px solid #3f8cff;
+        background: #eef5ff;
+    }
+</style>
+
+
+<!-- Filter Form -->
+<div class="card p-3 mb-4 shadow-sm filter-card">
+    <form id="dashboardFilterForm" class="d-flex flex-wrap justify-content-between align-items-center gap-3 w-100">
+        <div class="d-flex flex-wrap gap-3 align-items-end">
+            <div>
+                <label class="form-label fw-semibold small mb-1">Page Size</label>
+                <select id="pageSize" name="pageSize" class="form-select form-select-sm" style="width:120px;">
+                    <option value="5">5</option>
+                    <option value="10">10</option>
+                    <option value="15">15</option>
+                    <option value="20">20</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="form-label fw-semibold small mb-1">Date</label>
+                <select name="dateFilter" id="dateFilter" class="form-select form-select-sm" style="width:150px;">
+                    <option value="">All</option>
+                    <option value="today">Today</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="form-label fw-semibold small mb-1">Task</label>
+                <select id="taskFilter" name="taskId" class="form-select form-select-sm" style="width:220px;">
+                    <option value="">All Tasks</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="form-label fw-semibold small mb-1">Project</label>
+                <select id="projectFilter" name="projectId" class="form-select form-select-sm" style="width:220px;">
+                    <option value="">All Projects</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button id="btnApply" type="button" class="btn btn-primary btn-sm px-4">
+                <i class="bi bi-search me-1"></i> Apply
+            </button>
+
+            <button id="btnClear" type="button" class="btn btn-outline-secondary btn-sm px-4">
+                <i class="bi bi-x-circle me-1"></i> Clear
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Task List -->
+<div class="card table-card shadow-sm p-3">
+    <div class="table-responsive">
+        <table class="table table-striped align-middle w-100" id="taskTable">
+            <thead>
+                <tr>
+                    <th>Task Name</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                    <th>Last Checked</th>
+                    @* <th>Pre Status</th>
+                    <th>Post Status</th> *@
+                    <th>Frequency</th>
+                    <th>Instance</th>
+                    <th style="width:120px">Action</th>
+                </tr>
+            </thead>
+            <tbody id="dashboardTableBody">
+                <!-- populated by JS -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pagination (right aligned) -->
+<nav aria-label="Dashboard pagination">
+    <ul id="pagination" class="pagination pagination-sm justify-content-end mt-3"></ul>
+</nav>
+
+<!-- Mark Done Modal -->
+<div class="modal fade" id="markDoneModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form id="markDoneForm">
+            @Html.AntiForgeryToken()
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Mark Task Done</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <input type="hidden" id="modalAlignmentId" name="alignmentId" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Pre Status (optional)</label>
+                        <textarea id="modalRemarks1" name="remarks" class="form-control" rows="2"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Post Status (optional)</label>
+                        <textarea id="modalRemarks2" name="remarks" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-success">Mark Done</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <script>
+        $(function () {
+            // state
+            let currentPage = 1;
+            let currentTotal = 0;
+
+                    // ----------- TAB CLICK HANDLING -----------
+        $(".tab-card").on("click", function () {
+            $(".tab-card").removeClass("tab-active");
+            $(this).addClass("tab-active");
+
+            let tab = $(this).data("tab");
+
+            if (tab === "today") {
+                $("#dateFilter").val("today");
+            }
+            else if (tab === "total") {
+                $("#dateFilter").val("");    // no date filter
+            }
+            else if (tab === "missed") {
+                $("#dateFilter").val("");    // clear
+                // we apply missed via hidden status filter
+            }
+
+            // save tab state
+            window.currentTab = tab;
+
+            loadPage(1);
+        });
+
+            // initial setup
+            loadFilters();
+            window.currentTab = "today";  // default
+            $("#tabToday").addClass("tab-active");
+            $("#dateFilter").val("today");
+
+            $("#dateFilter").val("today"); // default: show today's pending
+            loadPage(1);
+
+            // events
+            $("#btnApply").on("click", function () {
+                currentPage = 1;
+                loadPage(currentPage);
+            });
+
+            $("#btnClear").on("click", function () {
+                $("#taskFilter").val("");
+                $("#projectFilter").val("");
+                $("#pageSize").val("5");
+                $("#dateFilter").val("");
+                currentPage = 1;
+                loadPage(currentPage);
+            });
+
+            $("#pageSize").on("change", function () {
+                currentPage = 1;
+                loadPage(currentPage);
+            });
+
+            // Mark Done modal open
+            $(document).on("click", ".btn-mark-done", function (e) {
+                e.preventDefault();
+                const alignmentId = $(this).data("alignment-id");
+                $("#modalAlignmentId").val(alignmentId);
+                $("#modalRemarks1").val("");
+                $("#modalRemarks2").val("");
+                const modal = new bootstrap.Modal(document.getElementById("markDoneModal"));
+                modal.show();
+            });
+
+            // Mark Done submit
+            $("#markDoneForm").submit(function (e) {
+                e.preventDefault();
+                const token = $('input[name="__RequestVerificationToken"]').val();
+                $.post("/Dashboard/MarkDoneAjax", {
+                    alignmentId: $("#modalAlignmentId").val(),
+                    preStatus: $("#modalRemarks1").val(),
+                    postStatus: $("#modalRemarks2").val(),
+                    __RequestVerificationToken: token
+                })
+                .done(function (res) {
+                    if (res.success) {
+                        showToast("Task moved to completed page");
+                        // hide modal
+                        bootstrap.Modal.getInstance($('#markDoneModal')[0]).hide();
+
+                        // remove row visually
+                        const aid = $("#modalAlignmentId").val();
+                        $('button.btn-mark-done[data-alignment-id="' + aid + '"]').closest('tr').fadeOut();
+
+                        // update counts on cards if server returned them
+                        if (res.totalPending !== undefined) {
+                            $("#cardPending").text(res.totalPending);
+                        }
+                        if (res.todaysPending !== undefined) {
+                            $("#cardTodayPending").text(res.todaysPending);
+                        }
+                        if (res.missedPending !== undefined) {
+                            $("#cardMissed").text(res.missedPending);
+                        }
+
+                        // optionally refresh the current page rows to be safe (small delay)
+                        setTimeout(function () { loadPage(1); }, 200);
+                    } else {
+                        alert(res.message || "Error occurred");
+                    }
+                }).fail(function () {
+                    alert("Request failed");
+                }); 
+            });
+
+            function loadFilters() {
+                $.get("/Dashboard/GetFilters", function (data) {
+                    const ts = $("#taskFilter").empty().append('<option value="">All Tasks</option>');
+                    const ps = $("#projectFilter").empty().append('<option value="">All Projects</option>');
+                    (data.tasks || []).forEach(t => ts.append(`<option value="${t.id}">${escapeHtml(t.name)}</option>`));
+                    (data.projects || []).forEach(p => ps.append(`<option value="${p.id}">${escapeHtml(p.name)}</option>`));
+                });
+            }
+
+            // load paged data and render
+            function loadPage(page) {
+                const pageSize = parseInt($("#pageSize").val() || 5, 10);
+                const taskId = $("#taskFilter").val() || "";
+                const projectId = $("#projectFilter").val() || "";
+                const dateFilter = $("#dateFilter").val() || "";
+
+                const tbody = $("#dashboardTableBody").empty();
+                tbody.append(`<tr><td colspan="8" class="text-center py-4">Loading…</td></tr>`);
+
+                let statusFilter = null;
+
+                if (window.currentTab === "missed") {
+                    statusFilter = 4;   // Missed status code
+                }
+                $.get("/Dashboard/GetPage", {
+                    taskId: taskId,
+                    projectId: projectId,
+                    dateFilter: dateFilter,
+                    status: statusFilter,
+                    page: page,
+                    pageSize: pageSize
+                }, function (res) {
+                    tbody.empty();
+
+                    const items = (res.items || []);
+                    if (!items.length) {
+                        tbody.append(`<tr><td colspan="8" class="text-center py-4">No records found.</td></tr>`);
+                    } else {
+                        items.forEach(l => {
+                            const statusBadge = statusHtml(l.status);
+                            const lastChecked = l.lastChecked ?? "-";
+                            const row = `<tr>
+                                <td>${escapeHtml(l.taskName || "")}</td>
+                                <td>${escapeHtml(l.taskDescription || "")}</td>
+                                <td>${statusBadge}</td>
+                                <td>${escapeHtml(lastChecked)}</td>
+                                
+                                <td>${escapeHtml(l.frequency || "")}</td>
+                                <td>${escapeHtml(l.instanceName || "")}</td>
+                                <td>
+                                    ${l.status !== 3 ? `<button class="btn btn-success btn-sm btn-mark-done" data-alignment-id="${l.alignmentId}">Mark Done</button>` : `<span class="text-muted">—</span>`}
+                                </td>
+                            </tr>`;
+                            tbody.append(row);
+                        });
+                    }
+
+                    currentPage = res.page || page;
+                    currentTotal = res.total || 0;
+                    renderPagination(currentTotal, currentPage, res.pageSize || pageSize);
+
+                    // update cards (counts returned are always unfiltered totals)
+                    $("#cardPending").text(res.totalPending ?? "-");
+                    $("#cardTodayPending").text(res.todaysPending ?? "-");
+                    $("#cardMissed").text(res.missedPending ?? "-");
+                })
+                .fail(function () {
+                    tbody.empty();
+                    tbody.append(`<tr><td colspan="8" class="text-center text-danger py-4">Failed to load data.</td></tr>`);
+                });
+            }
+
+            // status numeric mapping: 1 Pending,2 InProgress,3 Completed,4 Missed,0 Unknown/Failed
+            function statusHtml(s) {
+                if (s === 1) return `<span class="badge bg-warning text-dark">Pending</span>`;
+                if (s === 2) return `<span class="badge bg-info text-dark">In Progress</span>`;
+                if (s === 3) return `<span class="badge bg-success">Completed</span>`;
+                if (s === 4) return `<span class="badge bg-danger">Missed</span>`;
+                return `<span class="badge bg-secondary">Unknown</span>`;
+            }
+
+            function renderPagination(totalItems, page, pageSize) {
+                const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+                const ul = $("#pagination").empty();
+
+                ul.append(`<li class="page-item ${page <= 1 ? 'disabled':''}"><a class="page-link" href="#" data-page="${page-1}">Prev</a></li>`);
+
+                const maxButtons = 7;
+                let start = Math.max(1, page - Math.floor(maxButtons/2));
+                let end = Math.min(totalPages, start + maxButtons - 1);
+                if (end - start < maxButtons - 1) start = Math.max(1, end - maxButtons + 1);
+
+                for (let p = start; p <= end; p++) {
+                    ul.append(`<li class="page-item ${p===page ? 'active':''}"><a class="page-link" href="#" data-page="${p}">${p}</a></li>`);
+                }
+
+                ul.append(`<li class="page-item ${page >= totalPages ? 'disabled':''}"><a class="page-link" href="#" data-page="${page+1}">Next</a></li>`);
+
+                $("#pagination .page-link").off("click").on("click", function (e) {
+                    e.preventDefault();
+                    const p = parseInt($(this).data("page"), 10);
+                    if (!p || p < 1) return;
+                    if (p === page) return;
+                    loadPage(p);
+                    $('html,body').animate({ scrollTop: $("#taskTable").offset().top - 80 }, 200);
+                });
+            }
+
+            function escapeHtml(unsafe) {
+                return (unsafe || "").toString()
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+            }
+
+            function showToast(message) {
+                const id = "toast-" + Date.now();
+
+                const toastHtml = `
+                    <div id="${id}" class="toast align-items-center text-bg-success border-0"
+                         role="alert" aria-live="assertive" aria-atomic="true">
+                         <div class="d-flex">
+                             <div class="toast-body">${message}</div>
+                             <button type="button" class="btn-close me-2 m-auto"
+                                     data-bs-dismiss="toast" aria-label="Close"></button>
+                         </div>
+                    </div>`;
+
+                $("#toastContainer").append(toastHtml);
+
+                const toastEl = document.getElementById(id);
+                const toast = new bootstrap.Toast(toastEl);
+                toast.show();
+
+                setTimeout(() => {
+                    $(toastEl).remove();
+                }, 4000);
+            }
+
+        });
+    </script>
+}

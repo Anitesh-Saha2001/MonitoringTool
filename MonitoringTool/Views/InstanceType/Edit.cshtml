@@ -1,0 +1,31 @@
+﻿@model MonitoringTool.Models.TErpInstanceType
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Edit Instance Type";
+}
+
+<h4>Edit Instance Type</h4>
+
+<form asp-action="Edit" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="IInstanceTypeId" />
+
+    <div class="mb-3">
+        <label class="form-label">Type Name</label>
+        <input asp-for="STypeName" class="form-control" />
+        <span asp-validation-for="STypeName" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Description</label>
+        <textarea asp-for="SDescription" class="form-control"></textarea>
+        <span asp-validation-for="SDescription" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

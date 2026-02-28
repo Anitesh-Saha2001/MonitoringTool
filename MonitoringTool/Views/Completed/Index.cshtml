@@ -1,0 +1,158 @@
+﻿@model MonitoringTool.Models.CompletedTasksViewModel
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Completed Tasks";
+}
+
+<h4 class="mb-4">✔ Completed Tasks</h4>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-center p-3">
+            <h6 class="text-muted">Total Completed</h6>
+            <h3 class="text-success fw-bold">@Model.TotalCompletedTasks</h3>
+        </div>
+    </div>
+</div>
+
+<form method="get" asp-controller="Completed" asp-action="Index">
+    <div class="card p-3 mb-4 shadow-sm filter-card">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+            <div class="d-flex flex-wrap gap-3">
+
+                <div>
+                    <label class="form-label fw-semibold small mb-1">Page Size</label>
+                    <select name="pageSize" class="form-select form-select-sm" style="width:120px;">
+                        <option value="5">5</option>
+                        <option value="10">10</option>
+                        <option value="15">15</option>
+                        <option value="20">20</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label fw-semibold small mb-1">Task</label>
+                    <select id="taskFilter" name="taskId" class="form-select form-select-sm" style="width:200px;">
+                        <option value="">All Tasks</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label fw-semibold small mb-1">Project</label>
+                    <select id="projectFilter" name="projectId" class="form-select form-select-sm" style="width:200px;">
+                        <option value="">All Projects</option>
+                    </select>
+                </div>
+
+
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm px-4">
+                    <i class="bi bi-search me-1"></i> Apply
+                </button>
+                <a asp-controller="Completed" asp-action="Index" class="btn btn-outline-secondary btn-sm px-4">
+                    <i class="bi bi-x-circle me-1"></i> Clear
+                </a>
+            </div>
+
+        </div>
+    </div>
+</form>
+
+<div class="card table-card shadow-sm p-3">
+    <div class="table-responsive">
+        <table class="table table-striped align-middle w-100">
+            <thead>
+                <tr>
+                    <th>Task Name</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                    <th>Pre Status</th>
+                    <th>Post Status</th>
+                    <th>Frequency</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var task in Model.TaskList)
+                {
+                    <tr>
+                        <td>@task.TaskName</td>
+                        <td>@task.TaskDescription</td>
+                        <td><span class="badge bg-success">Completed</span></td>
+                        <td>@task.PreStatus</td>
+                        <td>@task.PostStatus</td>
+                        <td>@task.Frequency</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+
+
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="Completed pagination">
+        <ul class="pagination pagination-sm justify-content-end mt-3">
+
+            @* <li class="page-item @(Model.CurrentPage == 1 ? "disabled" : "")">
+                <a class="page-link"
+                   href="@Url.Action("Index", new { pageNumber = 1, pageSize = Model.PageSize })">First</a>
+            </li> *@
+
+            <li class="page-item @(Model.CurrentPage == 1 ? "disabled" : "")">
+                <a class="page-link"
+                   href="@Url.Action("Index", new { pageNumber = Model.CurrentPage - 1, pageSize = Model.PageSize })">Previous</a>
+            </li>
+
+            @for (int p = 1; p <= Model.TotalPages; p++)
+            {
+                <li class="page-item @(p == Model.CurrentPage ? "active" : "")">
+                    <a class="page-link"
+                       href="@Url.Action("Index", new { pageNumber = p, pageSize = Model.PageSize })">@p</a>
+                </li>
+            }
+
+            <li class="page-item @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")">
+                <a class="page-link"
+                   href="@Url.Action("Index", new { pageNumber = Model.CurrentPage + 1, pageSize = Model.PageSize })">Next</a>
+            </li>
+
+            @* <li class="page-item @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")">
+                <a class="page-link"
+                   href="@Url.Action("Index", new { pageNumber = Model.TotalPages, pageSize = Model.PageSize })">Last</a>
+            </li> *@
+
+        </ul>
+    </nav>
+}
+
+
+@section Scripts {
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <script>
+        $(function () {
+
+            $.get("@Url.Action("GetFilters", "Completed")", function (data) {
+                var ts = $("#taskFilter");
+                var ps = $("#projectFilter");
+
+                data.tasks.forEach(t => ts.append(`<option value="${t.id}">${t.name}</option>`));
+                data.projects.forEach(p => ps.append(`<option value="${p.id}">${p.name}</option>`));
+
+                ts.val("@Context.Request.Query["taskId"]");
+                ps.val("@Context.Request.Query["projectId"]");
+            });
+
+        });
+    </script>
+
+
+}

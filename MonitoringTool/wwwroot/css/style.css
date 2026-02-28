@@ -1,0 +1,240 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+body {
+    font-family: 'Inter', sans-serif;
+    background: linear-gradient(135deg, #eef2ff, #f9fafb);
+    min-height: 100vh;
+    margin: 0;
+    color: #1f2937;
+}
+
+/* ================================
+   SIDEBAR
+================================ */
+.sidebar {
+    width: 250px;
+    background: #fff;
+    height: 100vh;
+    position: fixed;
+    border-right: 1px solid #e5e7eb;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.05);
+    transition: all 0.3s ease;
+    z-index: 1050;
+}
+
+    .sidebar h5 {
+        color: #1e3a8a;
+    }
+
+    .sidebar .nav-link {
+        color: #374151;
+        font-weight: 500;
+        padding: 8px 15px; /* compact */
+        border-radius: 8px;
+        transition: 0.3s ease;
+        font-size: 0.85rem; /* compact text */
+    }
+
+        .sidebar .nav-link.active,
+        .sidebar .nav-link:hover {
+            background: linear-gradient(135deg, #3c3c4a, #2e60b0);
+            color: #fff !important;
+            box-shadow: 0 3px 8px rgba(79, 70, 229, 0.3);
+        }
+
+/* ================================
+   CONTENT WRAPPER
+================================ */
+.content {
+    margin-left: 260px;
+    padding: 20px; /* compact */
+    transition: margin 0.3s;
+}
+
+/* ================================
+   CARDS
+================================ */
+.card {
+    border: none;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    padding: 20px; /* compact padding */
+}
+
+/* ================================
+   BUTTONS
+================================ */
+.btn {
+    font-size: 0.80rem !important; /* smaller text */
+    padding: 5px 10px !important; /* smaller height */
+}
+
+.btn-sm {
+    padding: 2px 6px !important;
+    font-size: 0.75rem !important;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #3c3c4a, #2e60b0);
+    border: none;
+}
+
+    .btn-primary:hover {
+        background: linear-gradient(135deg, #4f46e5, #4338ca);
+    }
+
+/* ================================
+   TABLES
+================================ */
+.table {
+    font-size: 0.85rem !important; /* compact text */
+}
+
+    .table td,
+    .table th {
+        padding: 6px 10px !important; /* smaller cell spacing */
+    }
+
+    .table thead {
+        background: #eef2ff;
+    }
+
+        .table thead th {
+            font-size: 0.9rem !important;
+        }
+
+/* ================================
+   HEADINGS
+================================ */
+h4 {
+    color: #1e3a8a;
+    font-weight: 600;
+    font-size: 1.1rem !important; /* compact */
+    margin-bottom: 15px !important;
+}
+
+
+@media (max-width: 991px) {
+    .sidebar {
+        position: fixed;
+        width: 220px;
+        left: -250px;
+        background-color: #fff;
+        box-shadow: 3px 0 10px rgba(0, 0, 0, 0.1);
+    }
+
+        .sidebar.active {
+            left: 0;
+        }
+
+    .content {
+        margin-left: 0 !important;
+        padding: 15px;
+    }
+
+    .toggle-btn {
+        display: inline-block;
+    }
+}
+
+@media (min-width: 992px) {
+    .toggle-btn {
+        display: none;
+    }
+}
+
+/* ================================
+   MOBILE HEADER
+================================ */
+.mobile-header {
+    background: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 8px 15px; /* compact */
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 1041;
+}
+
+    .mobile-header h5 {
+        margin: 0;
+        color: #1e3a8a;
+        font-weight: 600;
+        font-size: 1rem;
+    }
+
+/* ================================
+   MODAL
+================================ */
+.modal-content {
+    padding: 15px !important; /* compact */
+}
+
+#usersList label {
+    margin-bottom: 3px !important;
+    font-size: 0.85rem !important;
+}
+
+/* Table responsiveness */
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Sidebar animation */
+.sidebar {
+    transition: left 0.35s ease-in-out;
+}
+
+
+/* ============================
+   Project List Table Compact UI
+   ============================ */
+#projectTable {
+    font-size: 13px;
+}
+
+    #projectTable th,
+    #projectTable td {
+        padding: 6px 8px !important;
+        font-size: 13px;
+    }
+
+    #projectTable th {
+        white-space: nowrap;
+    }
+
+    /* Reduce “Actions” column width */
+    #projectTable .actions-column {
+        width: 220px !important;
+        white-space: nowrap;
+    }
+
+    /* Force all action buttons in ONE line */
+    #projectTable .action-buttons {
+        display: flex;
+        gap: 6px;
+        flex-wrap: nowrap;
+    }
+
+    /* Make buttons smaller */
+    #projectTable .btn {
+        padding: 4px 10px !important;
+        font-size: 12px !important;
+        line-height: 1.2;
+    }
+
+    #projectTable .btn-sm {
+        padding: 3px 8px !important;
+        font-size: 12px !important;
+    }
+
+/* Reduce modal sizes if needed */
+.modal-dialog {
+    max-width: 450px;
+}
+

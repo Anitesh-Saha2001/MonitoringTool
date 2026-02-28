@@ -1,0 +1,75 @@
+html {
+    font-size: 14px;
+}
+
+@media (min-width: 768px) {
+    html {
+        font-size: 15px;
+    }
+}
+
+body {
+    margin-bottom: 40px; /* compact footer spacing */
+}
+
+/* Bootstrap focus override */
+.btn:focus,
+.btn:active:focus,
+.btn-link.nav-link:focus,
+.form-control:focus,
+.form-check-input:focus {
+    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.15rem #258cfb;
+}
+
+/* ================================
+   GENERAL TABLE COMPACTING
+================================ */
+#instanceTypeTable td,
+#instanceTypeTable th {
+    font-size: 13px;
+    padding: 4px 6px;
+}
+
+#instanceTypeTable .btn-sm {
+    padding: 2px 6px;
+    font-size: 12px;
+}
+
+/* Globally shrink form controls */
+.form-control {
+    padding: 4px 8px !important;
+    font-size: 0.85rem !important;
+}
+
+.form-select {
+    padding: 4px 8px !important;
+    font-size: 0.85rem !important;
+}
+
+/* Labels */
+label {
+    font-size: 0.85rem !important;
+}
+
+/* Small checkboxes */
+.form-check-input {
+    width: 14px;
+    height: 14px;
+}
+
+.schedule-row-wrapper {
+    min-height: 180px; /* keeps the row height stable */
+    position: relative;
+}
+
+    .schedule-row-wrapper .form-control,
+    .schedule-row-wrapper textarea,
+    .schedule-row-wrapper select {
+        max-height: 120px; /* prevents huge expansion */
+        overflow-y: auto; /* scroll if content grows */
+    }
+
+#specificDatesWrap textarea {
+    height: 120px !important; /* maintain fixed height */
+    resize: vertical; /* optional: let user resize */
+}

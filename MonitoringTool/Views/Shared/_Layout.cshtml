@@ -1,0 +1,173 @@
+﻿@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Task Scheduler</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-ePSNwOe…" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link href="~/css/style.css" rel="stylesheet" />
+
+</head>
+<body>
+
+    <div class="mobile-header d-lg-none">
+        <button class="btn btn-outline-primary toggle-btn" id="menuToggle">
+            <i class="bi bi-list"></i>
+        </button>
+        <h5><i class="fa-solid fa-house-lock"></i> Task Scheduler</h5>
+    </div>
+
+
+    <div class="sidebar p-3" id="sidebarMenu">
+        <h5 class="text-center fw-bold mb-4 d-none d-lg-block"><i class="fa-solid fa-house-lock"></i> Task Scheduler</h5>
+        <ul class="nav flex-column">
+
+            @if (SignInManager.IsSignedIn(User))
+            {
+
+                @if (User.IsInRole("Admin"))
+                {
+                    <li class="nav-item">
+                        <a class="nav-link dropdown-toggle" data-bs-toggle="collapse" href="#userRoleMenu" role="button">
+                            <i class="bi bi-people me-2"></i>User & Role Management
+                        </a>
+                        <div class="collapse" id="userRoleMenu">
+                            <ul class="nav flex-column ms-3">
+                                <li>
+                                    <a asp-controller="Roles" asp-action="Index"
+                                       class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Roles" ? "active" : "")">
+                                        <i class="bi bi-shield-lock me-1"></i>Role Management
+                                    </a>
+                                </li>
+                                <li>
+                                    <a asp-controller="Users" asp-action="Index"
+                                       class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Users" ? "active" : "")">
+                                        <i class="bi bi-person-lines-fill me-1"></i>User Management
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+
+                    <li>
+                        <a asp-controller="Project" asp-action="Index"
+                           class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Project" ? "active" : "")">
+                            <i class="bi bi-diagram-2 me-2"></i>Project Management
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link dropdown-toggle" data-bs-toggle="collapse" href="#instanceMenu" role="button">
+                            <i class="bi bi-hdd-stack me-2"></i>Instance
+                        </a>
+                        <div class="collapse" id="instanceMenu">
+                            <ul class="nav flex-column ms-3">
+
+                                    <li>
+                                        <a asp-controller="InstanceType" asp-action="Index"
+                                           class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "InstanceType" ? "active" : "")">
+                                            <i class="bi bi-collection me-1"></i>Instance Type
+                                        </a>
+                                    </li>
+
+                                    <li>
+                                        <a asp-controller="Instance" asp-action="Index"
+                                           class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Instance" ? "active" : "")">
+                                            <i class="bi bi-server me-1"></i>Instance Details
+                                        </a>
+                                    </li>
+
+                            </ul>
+                        </div>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link dropdown-toggle" data-bs-toggle="collapse" href="#taskMenu" role="button">
+                            <i class="bi bi-check2-square me-2"></i>Task
+                        </a>
+                        <div class="collapse" id="taskMenu">
+                            <ul class="nav flex-column ms-3">
+
+                                    <li>
+                                        <a asp-controller="TaskType" asp-action="Index"
+                                           class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "TaskType" ? "active" : "")">
+                                            <i class="bi bi-tags me-1"></i>Task Type
+                                        </a>
+                                    </li>
+
+                                    <li>
+                                        <a asp-controller="Task" asp-action="Index"
+                                           class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Task" ? "active" : "")">
+                                            <i class="bi bi-list-ul me-1"></i>Task Details
+                                        </a>
+                                    </li>
+
+                            </ul>
+                        </div>
+                    </li>
+
+                    <li>
+                        <a asp-controller="TaskAlignment" asp-action="Workflow"
+                           class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "TaskAlignment" ? "active" : "")">
+                            <i class="bi bi-link-45deg me-2"></i>Task Alignment
+                        </a>
+                    </li>
+                }
+
+               
+                <li>
+                    <a asp-controller="Dashboard" asp-action="Index"
+                       class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active" : "")">
+                        <i class="bi bi-list-task me-2"></i>Pending Tasks
+                    </a>
+                </li>
+
+                <li>
+                    <a asp-controller="TaskLogs" asp-action="Index"
+                       class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "TaskLogs" ? "active" : "")">
+                        <i class="bi bi-journal-text me-2"></i>Task Logs
+                    </a>
+                </li>
+
+                <li>
+                    <a asp-controller="Completed" asp-action="Index"
+                       class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Completed" ? "active" : "")">
+                        <i class="bi bi-check2-all me-2"></i>Completed Tasks
+                    </a>
+                </li>
+
+                <li>
+                    <a asp-controller="Account" asp-action="Logout" class="nav-link text-danger">
+                        <i class="bi bi-box-arrow-right me-2"></i>Logout
+                    </a>
+                </li>
+            }
+        </ul>
+
+
+    </div>
+
+
+    <div class="content">
+        <div class="page-content">
+            @RenderBody()
+        </div>
+    </div>
+
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="~/js/script.js"></script>
+
+    @RenderSection("Scripts", required: false)
+
+</body>
+</html>

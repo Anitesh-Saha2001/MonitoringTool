@@ -1,0 +1,273 @@
+﻿@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Task Logs";
+}
+
+<h4 class="mb-3">Task Logs</h4>
+
+<div class="row mb-3">
+    <div class="col-md-12 text-end">
+        <button id="btnExportCsv" class="btn btn-outline-primary me-2">Export CSV</button>
+        <button id="btnExportExcel" class="btn btn-outline-success">Export Excel</button>
+    </div>
+</div>
+
+<div class="row mb-3 g-2 align-items-end">
+    <div class="col-md-2">
+        <label class="form-label">Date</label>
+        <select id="filterDate" class="form-select form-select-sm">
+            <option value="">-- All --</option>
+            <option value="today">Today</option>
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <label class="form-label">Task</label>
+        <select id="filterTask" class="form-select form-select-sm">
+            <option value="">-- All Tasks --</option>
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <label class="form-label">Project</label>
+        <select id="filterProject" class="form-select form-select-sm">
+            <option value="">-- All Projects --</option>
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <label class="form-label">Instance</label>
+        <select id="filterInstance" class="form-select form-select-sm">
+            <option value="">-- All Instances --</option>
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <label class="form-label">Page size</label>
+        <select id="pageSize" class="form-select form-select-sm">
+            <option selected>10</option>
+            <option >20</option>
+            <option>50</option>
+            <option>100</option>
+        </select>
+    </div>
+
+    <div class="col-md-2 text-end">
+        <button id="btnFilter" class="btn btn-primary w-100">Filter</button>
+    </div>
+</div>
+
+
+
+<table class="table table-bordered table-striped" id="logsTable">
+    <thead class="table-light">
+        <tr>
+            <th>Log Date</th>
+            <th>Project</th>
+            <th>Task</th>
+            <th>Instance</th>
+            <th>Status</th>
+            <th>Pre Status</th>
+            <th>Post Status</th>
+            <th>Completed At</th>
+            <th>CompletedBy</th>
+            <th style="width:90px;"></th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<!-- Pagination -->
+<nav class="d-flex justify-content-end mt-0">
+    <ul class="pagination pagination-sm" id="pagination"></ul>
+</nav>
+
+<!-- VIEW MODAL -->
+<div class="modal fade" id="viewModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content p-3">
+            <h4>Log Details</h4>
+            <p><strong>Project:</strong> <span id="vProject"></span></p>
+            <p><strong>Task:</strong> <span id="vTask"></span></p>
+            <p><strong>Instance:</strong> <span id="vInstance"></span></p>
+            <p><strong>Status:</strong> <span id="vStatus"></span></p>
+            <p><strong>Pre Status:</strong> <span id="vPreStatus"></span></p>
+            <p><strong>Post Status:</strong> <span id="vPostStatus"></span></p>
+            <p><strong>Log Date:</strong> <span id="vDate"></span></p>
+            <p><strong>Completed At:</strong> <span id="vCompletedAt"></span></p>
+            <p><strong>Completed By:</strong> <span id="vCompletedBy"></span></p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <script>
+        $(function () {
+            let currentPage = 1;
+            let currentTotal = 0;
+
+            // initial load
+            loadFilters();
+            loadLogs(1);
+
+            // events
+            $("#btnFilter").click(function () {
+                currentPage = 1;
+                loadLogs(currentPage);
+            });
+
+            $("#btnExportCsv").click(function () {
+            const task = $("#filterTask").val();
+            const proj = $("#filterProject").val();
+            const inst = $("#filterInstance").val();
+
+            const url = `/TaskLogs/ExportCsv?taskId=${task}&projectId=${proj}&instanceId=${inst}`;
+            window.location = url;
+        });
+
+        $("#btnExportExcel").click(function () {
+            const task = $("#filterTask").val();
+            const proj = $("#filterProject").val();
+            const inst = $("#filterInstance").val();
+
+            const url = `/TaskLogs/ExportExcel?taskId=${task}&projectId=${proj}&instanceId=${inst}`;
+            window.location = url;
+        });
+
+
+            $("#pageSize").change(function () {
+                currentPage = 1;
+                loadLogs(currentPage);
+            });
+
+            // populate filter dropdowns (tasks/projects/instances)
+            function loadFilters() {
+                $.get("/TaskLogs/GetFilters", function (data) {
+                    // tasks
+                    const tsel = $("#filterTask").empty().append('<option value="">-- All Tasks --</option>');
+                    data.tasks.forEach(item => tsel.append(`<option value="${item.id}">${escapeHtml(item.name)}</option>`));
+
+                    // projects
+                    const psel = $("#filterProject").empty().append('<option value="">-- All Projects --</option>');
+                    data.projects.forEach(item => psel.append(`<option value="${item.id}">${escapeHtml(item.name)}</option>`));
+
+                    // instances
+                    const isel = $("#filterInstance").empty().append('<option value="">-- All Instances --</option>');
+                    data.instances.forEach(item => isel.append(`<option value="${item.id}">${escapeHtml(item.name)}</option>`));
+                });
+            }
+
+            // main loader: page is 1-based
+            function loadLogs(page) {
+                const pageSize = parseInt($("#pageSize").val() || 20, 10);
+                const taskId = $("#filterTask").val() || "";
+                const projectId = $("#filterProject").val() || "";
+                const instanceId = $("#filterInstance").val() || "";
+                const dateFilter = $("#filterDate").val() || "";
+
+
+                $.get("/TaskLogs/GetLogs", {
+                    dateFilter: dateFilter,
+                    taskId: taskId,
+                    projectId: projectId,
+                    instanceId: instanceId,
+                    page: page,
+                    pageSize: pageSize
+                }, function (res) {
+                    const tbody = $("#logsTable tbody").empty();
+                    res.items.forEach(l => {
+                        tbody.append(`
+                            <tr>
+                                <td>${l.logDate ?? ""}</td>
+                                <td>${escapeHtml(l.projectName ?? "")}</td>
+                                <td>${escapeHtml(l.taskName ?? "")}</td>
+                                <td>${escapeHtml(l.instanceName ?? "")}</td>
+                                <td>${statusText(l.status)}</td>
+                                <td>${escapeHtml(l.preStatus ?? "")}</td>
+                                <td>${escapeHtml(l.postStatus ?? "")}</td>
+                                <td>${escapeHtml(l.completedAt ?? "")}</td>
+                                <td>${escapeHtml(l.completedBy ?? "")}</td>
+                                <td>
+                                    <button class="btn btn-info btn-sm" onclick="viewLog(${l.logId})">View</button>
+                                </td>
+                            </tr>
+                        `);
+                    });
+
+                    currentPage = res.page;
+                    currentTotal = res.total;
+                    renderPagination(res.total, res.page, res.pageSize);
+                });
+            }
+
+            // pagination renderer
+            function renderPagination(totalItems, page, pageSize) {
+                const totalPages = Math.ceil(totalItems / pageSize) || 1;
+                const ul = $("#pagination").empty();
+
+                // prev
+                ul.append(`<li class="page-item ${page <= 1 ? 'disabled':''}"><a class="page-link" href="#" data-page="${page-1}">Prev</a></li>`);
+
+                // show up to 7 page numbers centered
+                const maxButtons = 7;
+                let start = Math.max(1, page - Math.floor(maxButtons/2));
+                let end = Math.min(totalPages, start + maxButtons - 1);
+                if (end - start < maxButtons - 1) start = Math.max(1, end - maxButtons + 1);
+
+                for (let p = start; p <= end; p++) {
+                    ul.append(`<li class="page-item ${p===page ? 'active':''}"><a class="page-link" href="#" data-page="${p}">${p}</a></li>`);
+                }
+
+                // next
+                ul.append(`<li class="page-item ${page >= totalPages ? 'disabled':''}"><a class="page-link" href="#" data-page="${page+1}">Next</a></li>`);
+
+                // click handler
+                $("#pagination .page-link").off("click").on("click", function (e) {
+                    e.preventDefault();
+                    const p = parseInt($(this).data("page"), 10);
+                    if (!p || p < 1) return;
+                    if (p === page) return;
+                    loadLogs(p);
+                });
+            }
+
+            function statusText(s) {
+                if (s === 1) return "Pending";
+                if (s === 2) return "In Progress";
+                if (s === 0) return "Failed";
+                if (s === 3) return "Completed";
+                if (s === 4) return "Missed";
+                return "Unknown";
+            }
+
+            window.viewLog = function (id) {
+                $.get("/TaskLogs/GetById?id=" + id, function (l) {
+                    $("#vProject").text(l.projectName);
+                    $("#vTask").text(l.taskName);
+                    $("#vInstance").text(l.instanceName);
+                    $("#vStatus").text(statusText(l.status));
+                    $("#vPreStatus").text(l.preStatus);
+                    $("#vPostStatus").text(l.postStatus);
+                    $("#vDate").text(l.logDate);
+                    $("#vCompletedAt").text(l.completedAt);
+                    $("#vCompletedBy").text(l.completedBy);
+                    $("#viewModal").modal("show");
+                });
+            }
+
+            // small helper to prevent XSS in table text
+            function escapeHtml(unsafe) {
+                return (unsafe || "").toString()
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+            }
+        });
+    </script>
+}
+
+

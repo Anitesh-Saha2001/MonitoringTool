@@ -1,0 +1,992 @@
+﻿@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Task Alignment";
+    var taskId = ViewBag.TaskId ?? 0;
+    var instanceId = ViewBag.InstanceId ?? 0;
+}
+
+@Html.AntiForgeryToken()
+
+<h4 class="mb-3">Task Alignment</h4>
+<div id="toastContainer" class="position-fixed top-0 end-0 p-3" style="z-index: 1080;"></div>
+
+<input type="hidden" id="taskId" value="@taskId" />
+<input type="hidden" id="instanceId" value="@instanceId" />
+
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <label class="form-label">Instance Type</label>
+        <select id="selInstanceType" class="form-select form-select-sm">
+            <option value="">-- Select Instance Type --</option>
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <label class="form-label">Instance</label>
+        <select id="selInstance" class="form-select form-select-sm" disabled>
+            <option value="">-- Select Instance --</option>
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <label class="form-label">Task Type</label>
+        <select id="selTaskType" class="form-select form-select-sm">
+            <option value="">-- Select Task Type --</option>
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <label class="form-label">Task</label>
+        <select id="selTask" class="form-select form-select-sm" disabled>
+            <option value="">-- Select Task --</option>
+        </select>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <label class="form-label">Start Date</label>
+        <input id="dtStart" type="date" class="form-control form-select-sm" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">End Date (optional)</label>
+        <input id="dtEnd" type="date" class="form-control form-select-sm" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Assign to Project (optional)</label>
+        <select id="selProject" class="form-select form-select-sm">
+            <option value="">-- None --</option>
+        </select>
+    </div>
+
+</div>
+
+<div class="card p-3 shadow-sm mb-3">
+    <div class="schedule-row-wrapper">
+        <div class="row g-3 mb-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Schedule Type</label>
+                <select id="freqType" class="form-select form-select-sm">
+                    <option value="1">Every N Minutes</option>
+                    <option value="2">Every N Hours</option>
+                    <option value="3">Daily</option>
+                    <option value="4">Weekly</option>
+                    <option value="5">Monthly</option>
+                    <option value="6">Specific Dates</option>
+                    <option value="7">Custom Cron</option>
+                </select>
+            </div>
+            <div class="col-md-2" id="minutesWrap">
+                <label class="form-label">Every (minutes)</label>
+                        <input id="repeatMinutes" type="number" min="1" max="59" value="15" class="form-control form-select-sm" />
+            </div>
+
+            <div class="col-md-2 d-none" id="hoursWrap">
+                <label class="form-label">Every (hours)</label>
+                        <input id="repeatHours" type="number" min="1" value="1" class="form-control form-select-sm" />
+            </div>
+
+            <div class="col-md-2 d-none" id="minuteOfHourWrap">
+                <label class="form-label">At minute (0-59)</label>
+                        <input id="minuteOfHour" type="number" min="0" max="59" value="0" class="form-control form-select-sm" />
+            </div>
+
+            <div class="col-md-2 d-none" id="timePickerWrap">
+                <label class="form-label">Time</label>
+                        <input id="timeOfDay" type="time" class="form-control form-select-sm" value="09:00" />
+            </div>
+
+            <div class="col-md-3 d-none" id="weeklyDaysWrap">
+                <label class="form-label">Days of week</label>
+
+                <div id="weeklyDaysBox"
+                        class="border rounded p-2"
+                        style="max-height:140px; overflow-y:auto; font-size:14px;">
+
+                    <label class="d-block"><input type="checkbox" class="weeklyDayChk" value="MON"> Mon</label>
+                    <label class="d-block"><input type="checkbox" class="weeklyDayChk" value="TUE"> Tue</label>
+                    <label class="d-block"><input type="checkbox" class="weeklyDayChk" value="WED"> Wed</label>
+                    <label class="d-block"><input type="checkbox" class="weeklyDayChk" value="THU"> Thu</label>
+                    <label class="d-block"><input type="checkbox" class="weeklyDayChk" value="FRI"> Fri</label>
+                    <label class="d-block"><input type="checkbox" class="weeklyDayChk" value="SAT"> Sat</label>
+                    <label class="d-block"><input type="checkbox" class="weeklyDayChk" value="SUN"> Sun</label>
+
+                </div>
+            </div>
+
+
+            <div class="col-md-3 d-none" id="monthlyDaysWrap">
+                <label class="form-label">Days of month (comma separated)</label>
+                        <input id="monthlyDays" class="form-control form-select-sm" placeholder="1,15,28" />
+            </div>
+
+            <div class="col-md-4 d-none" id="specificDatesWrap">
+                <label class="form-label">Specific dates (one per line, YYYY-MM-DD HH:mm)</label>
+                        <textarea id="specificDates" class="form-control form-select-sm" rows="3" placeholder="2025-12-01 09:00"></textarea>
+                <small class="form-text">Will generate one cron line per date/time.</small>
+            </div>
+
+            <div class="col-md-6 d-none" id="customCronWrap">
+                <label class="form-label">Custom Cron (MIN HOUR DOM MON DOW)</label>
+                        <input id="manualCron" class="form-control form-select-sm" placeholder="0 6 * * *" />
+                <small class="form-text">Use 5-field cron format. We validate on save.</small>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label d-block">Schedule Summary</label>
+
+                <input id="cronExpr" type="hidden">
+
+                <div id="cronFriendly" class="alert alert-info py-1 mb-0"
+                     style="font-size:14px;">
+                </div>
+            </div>
+
+
+
+        </div>
+    </div>
+</div>
+
+<div class="mb-3 text-end">
+    <button id="btnSave" class="btn btn-success btn-sm me-2">Save Alignment</button>
+    <button id="btnClear" class="btn btn-secondary btn-sm">Clear</button>
+</div>
+
+<hr />
+
+<div class="row g-2 mb-3 align-items-end">
+
+    <div class="col-md-3">
+        <label class="form-label">Task</label>
+        <select id="filterTask" class="form-select form-select-sm">
+            <option value="">All Tasks</option>
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <label class="form-label">Project</label>
+        <select id="filterProject" class="form-select form-select-sm">
+            <option value="">All Projects</option>
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <label class="form-label">Instance</label>
+        <select id="filterInstance" class="form-select form-select-sm">
+            <option value="">All Instances</option>
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <label class="form-label">Page Size</label>
+        <select id="pageSize" class="form-select form-select-sm">
+            <option selected>5</option>
+            <option>10</option>
+            <option>20</option>
+            <option>50</option>
+        </select>
+    </div>
+
+    <div class="col-md-1">
+        <button id="btnApplyFilter" class="btn btn-primary w-100 ">Apply</button>
+    </div>
+
+</div>
+
+<h4 class="mb-3">Existing Alignments</h4>
+<div class="table-responsive">
+    <table class="table table-sm" id="alignmentsTable">
+        <thead class="table-light">
+            <tr>
+                <th>Start</th>
+                <th>End</th>
+                <th>Instance</th>
+                <th>Task</th>
+                <th>Project</th>
+                <th>Schedule</th>
+                <th style="width:140px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<!-- DELETE ALIGNMENT MODAL -->
+<div class="modal fade" id="deleteAlignModal" tabindex="-1">
+    <div class="modal-dialog" style="max-width:450px;">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white py-2">
+                <h5 class="modal-title">Delete Alignment</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <p>Are you sure you want to delete this alignment?</p>
+
+                <div class="alert alert-warning">
+                    <strong id="deleteAlignSummary"></strong>
+                </div>
+            </div>
+
+            <div class="modal-footer py-2">
+                <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+
+                <form id="deleteAlignForm" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="deleteAlignId" name="id" />
+                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Pagination -->
+<nav class="d-flex justify-content-end mt-0">
+    <ul class="pagination pagination-sm" id="pagination"></ul>
+</nav>
+
+
+@section Scripts {
+    <script>
+        $(function () {
+            const taskId = $("#taskId").val();
+            const instanceId = $("#instanceId").val();
+
+            const today = new Date().toISOString().split("T")[0];
+            $("#dtStart").attr("min", today);
+            $("#dtEnd").attr("min", today);
+
+            // Automatically adjust end date when start date changes
+            $("#dtStart").on("change", function () {
+                const start = $(this).val();
+                if (start) {
+                    $("#dtEnd").attr("min", start);
+                    const end = $("#dtEnd").val();
+                    if (end && end < start) {
+                        $("#dtEnd").val(start); // auto-correct
+                    }
+                }
+            });
+
+
+            loadInstanceTypes();
+            loadTaskTypes();
+            loadProjects();
+            loadFilters();
+            loadPagedAlignments(1);
+
+
+            // Ensure cronExpr exists but keep it hidden (we still send the raw cron to server)
+            $("#cronExpr").hide();
+            if (!$("#cronFriendly").length) {
+                // insert friendly readout after hidden cronExpr
+                $("#cronExpr").after('<input id="cronFriendly" class="form-control-" readonly style="background:#fff;margin-top:5px;" />');
+            }
+
+            // UI toggles
+            $("#freqType").change(toggleScheduleInputs).trigger("change");
+            $("#repeatMinutes,#repeatHours,#minuteOfHour,#timeOfDay,.weeklyDayChk,#monthlyDays,#specificDates,#manualCron")
+                .on("input change", updateCronPreview);
+
+            // cascades
+            $("#selInstanceType").change(function () {
+                const id = $(this).val();
+                if (!id) {
+                    $("#selInstance").empty().append('<option value="">-- Select Instance --</option>').prop('disabled', true);
+                    return;
+                }
+                $.get(`/TaskAlignment/GetInstancesByType?instanceTypeId=${id}`, function (data) {
+                    const sel = $("#selInstance").empty().append('<option value="">-- None --</option>');
+                    data.forEach(i => sel.append(`<option value="${i.iInstanceId}">${i.sServerName}</option>`));
+                    sel.prop('disabled', false);
+                    if (instanceId && instanceId !== "0") sel.val(instanceId);
+                });
+            });
+
+            $("#selTaskType").change(function () {
+                const id = $(this).val();
+                if (!id) {
+                    $("#selTask").empty().append('<option value="">-- Select Task --</option>').prop('disabled', true);
+                    return;
+                }
+                $.get(`/TaskAlignment/GetTasksByType?taskTypeId=${id}`, function (data) {
+                    const sel = $("#selTask").empty().append('<option value="">-- None --</option>');
+                    data.forEach(t => sel.append(`<option value="${t.iTaskId}">${t.sTaskName}</option>`));
+                    sel.prop('disabled', false);
+                    if (taskId && taskId !== "0") sel.val(taskId);
+                });
+            });
+
+            // Save
+            $("#btnSave").click(function () {
+                const token = $('input[name="__RequestVerificationToken"]').first().val();
+                const editingId = $(this).data("editing-id") || 0;
+
+                const freqType = parseInt($("#freqType").val() || "3", 10);
+                const cron = $("#cronExpr").val();
+                if (!cron || cron.length === 0) {
+                    alert("Generated cron is empty. Please configure a schedule.");
+                    return;
+                }
+
+                // build extra config
+                const weeklyDays = $(".weeklyDayChk:checked")
+                                    .map(function () { return $(this).val(); })
+                                    .get()
+                                    .join(",");
+                const monthlyDays = $("#monthlyDays").val();
+                const specificDatesText = $("#specificDates").val();
+                const specificDatesJson = specificDatesText ? specificDatesText.split('\n').map(s => s.trim()).filter(s => s.length>0) : [];
+
+                const startDate = $("#dtStart").val();
+                const startTime = $("#timeOfDay").val();
+
+                // Schedule-aware validation
+                // freqType: 1=minutes,2=hours,3=daily,4=weekly,5=monthly,6=specific dates,7=custom
+                if (startDate) {
+                    const freqTypeLocal = parseInt($("#freqType").val() || "3", 10);
+                    const todayStr = new Date().toISOString().split("T")[0];
+
+                    // For repeating schedules (minutes/hours) only disallow start date < today
+                    if (freqTypeLocal === 1 || freqTypeLocal === 2) {
+                        if (startDate < todayStr) {
+                            alert("Start Date cannot be in the past.");
+                            return;
+                        }
+                    }
+                    else if (freqTypeLocal === 6) {
+                        // Specific dates: also validate the specificDates textarea (if provided)
+                        const specificText = $("#specificDates").val() || "";
+                        const rows = specificText.split(/\r?\n/).map(s => s.trim()).filter(s => s.length > 0);
+                        const now = new Date();
+                        for (let r of rows) {
+                            const parsed = new Date(r);
+                            if (isNaN(parsed)) {
+                                alert("One of the specific dates could not be parsed. Use format YYYY-MM-DD HH:mm");
+                                return;
+                            }
+                            if (parsed < now) {
+                                alert("One of the specific dates is in the past. Please remove it or choose a future datetime.");
+                                return;
+                            }
+                        }
+
+                        // StartDate still must not be < today
+                        if (startDate < todayStr) {
+                            alert("Start Date cannot be in the past.");
+                            return;
+                        }
+                    }
+                    else {
+                        // Time-specific schedules: require full datetime >= now
+                        const now = new Date();
+                        const selected = new Date(startDate + "T" + (startTime || "00:00"));
+
+                        if (selected < now) {
+                            alert("Start Date/Time cannot be in the past for this schedule type.");
+                            return;
+                        }
+                    }
+                }
+
+
+                const endDate = $("#dtEnd").val();
+                if (startDate && endDate) {
+                    const sd = new Date(startDate + "T00:00");
+                    const ed = new Date(endDate + "T23:59");
+
+                    if (ed < sd) {
+                        alert("End date cannot be earlier than Start date.");
+                        return;
+                    }
+                }
+
+
+
+                const payload = {
+                    IAlignmentId: editingId,
+                    ITaskId: parseInt($("#selTask").val() || taskId || 0),
+                    IInstanceId: $("#selInstance").val() ? parseInt($("#selInstance").val()) : null,
+                    DtStartDate: $("#dtStart").val() || null,
+                    DtEndDate: $("#dtEnd").val() || null,
+                    SCronExpression: cron,
+                    ProjectId: $("#selProject").val() ? parseInt($("#selProject").val()) : null,
+                    FrequencyType: freqType,
+                    ExecutionTime: $("#timeOfDay").val(),
+                    intervalCount: freqType === 1 ? parseInt($("#repeatMinutes").val() || "15") : (freqType === 2 ? parseInt($("#repeatHours").val() || "1") : null),
+                    weeklyDays: weeklyDays,
+                    monthlyDays: monthlyDays,
+                    specificDatesJson: JSON.stringify(specificDatesJson),
+                    __RequestVerificationToken: token
+                };
+
+            $.post("/TaskAlignment/SaveAjax", payload, function (res) {
+                if (res.success) {
+
+                    showToast("Alignment saved successfully!", true);
+
+                    $("#btnSave").removeData("editing-id");
+                    loadAllAlignments();
+                    loadAlignments(payload.ITaskId || taskId);
+
+                } else {
+                    showToast(res.message || "Error saving alignment", false);
+                }
+            }).fail(function (xhr) {
+                        // show as descriptive as possible
+                        let txt = "Request failed";
+                        try { txt += `: ${xhr.status} ${xhr.statusText}`; } catch {}
+                        alert(txt);
+                    });
+            });
+
+            // Clear
+            $("#btnClear").click(() => {
+                $("#dtStart,#dtEnd,#timeOfDay,#cronExpr").val("");
+                $("#selInstance,#selProject,#selTaskType,#selTask,#selInstanceType").val("");
+                $("#repeatMinutes,#repeatHours,#minuteOfHour,#monthlyDays").val("1");
+                $("#specificDates,#manualCron").val("");
+                $(".weeklyDayChk").prop("checked", false);
+                $("#btnSave").removeData("editing-id");
+                $("#freqType").val("3").trigger("change");
+                $("#selInstance").prop('disabled', true);
+                $("#selTask").prop('disabled', true);
+                $("#cronFriendly").val("");
+            });
+
+            $(document).on("click", ".btn-delete-align", function () {
+                const id = $(this).data("id");
+                const summary = $(this).data("summary");
+
+                $("#deleteAlignId").val(id);
+                $("#deleteAlignSummary").text(summary || "Alignment");
+
+                var modal = new bootstrap.Modal(document.getElementById("deleteAlignModal"));
+                modal.show();
+            });
+
+            $("#deleteAlignForm").submit(function (e) {
+                e.preventDefault();
+
+                const id = $("#deleteAlignId").val();
+                const token = $('input[name="__RequestVerificationToken"]').first().val();
+
+                $.post("/TaskAlignment/DeleteAjax",
+                    { id: id, __RequestVerificationToken: token },
+                    function (r) {
+                        if (r.success) {
+                            showToast("Alignment Deleted", true);
+                            loadAllAlignments();
+                        } else {
+                            showToast("Delete failed", false);
+                        }
+                    }
+                );
+
+                bootstrap.Modal.getInstance(document.getElementById("deleteAlignModal")).hide();
+            });
+
+
+            $(document).on("click", ".btn-edit-align", function () {
+            const id = $(this).data("id");
+
+            $.get("/TaskAlignment/GetById?id=" + id, function (a) {
+                if (!a) { showToast("Alignment not found", false); return; }
+
+                // store editing id
+                $("#btnSave").data("editing-id", a.iAlignmentId);
+
+                // dates
+                $("#dtStart").val(a.dtStart || "");
+                $("#dtEnd").val(a.dtEnd || "");
+
+                // project
+                if (a.projectId) $("#selProject").val(a.projectId);
+
+                // schedule/frequency
+                $("#freqType").val(a.frequencyType).trigger("change");
+                if (a.executionTime) $("#timeOfDay").val(a.executionTime.substring(0, 5));
+
+                $("#cronExpr").val(a.cron);
+                $("#cronFriendly").text(friendlyTextFromAlignment(a));
+
+                /* =============================
+                   1️⃣  SET INSTANCE DROPDOWNS
+                ==============================*/
+
+                if (a.instanceTypeId) {
+                    $("#selInstanceType").val(a.instanceTypeId);
+
+                    $.get("/TaskAlignment/GetInstancesByType?instanceTypeId=" + a.instanceTypeId,
+                        function (list) {
+                            const sel = $("#selInstance").empty();
+                            sel.append('<option value="">-- None --</option>');
+
+                            list.forEach(i =>
+                                sel.append(`<option value="${i.iInstanceId}">${i.sServerName}</option>`));
+
+                            $("#selInstance").prop("disabled", false);
+
+                            if (a.iInstanceId)
+                                $("#selInstance").val(a.iInstanceId);
+                        });
+                }
+
+                /* =============================
+                   2️⃣  SET TASK DROPDOWNS
+                ==============================*/
+
+                if (a.taskTypeId) {
+                    $("#selTaskType").val(a.taskTypeId);
+
+                    $.get("/TaskAlignment/GetTasksByType?taskTypeId=" + a.taskTypeId,
+                        function (list) {
+                            const sel = $("#selTask").empty();
+                            sel.append('<option value="">-- None --</option>');
+
+                            list.forEach(t =>
+                                sel.append(`<option value="${t.iTaskId}">${t.sTaskName}</option>`));
+
+                            $("#selTask").prop("disabled", false);
+
+                            if (a.iTaskId)
+                                $("#selTask").val(a.iTaskId);
+                        });
+                }
+
+                showToast("Loaded", true);
+            });
+        });
+
+
+
+            function loadFilters() {
+            $.get("/TaskLogs/GetFilters", function (data) {
+                // tasks
+                let tsel = $("#filterTask").empty().append('<option value="">All Tasks</option>');
+                data.tasks.forEach(t => tsel.append(`<option value="${t.id}">${t.name}</option>`));
+
+                // projects
+                let psel = $("#filterProject").empty().append('<option value="">All Projects</option>');
+                data.projects.forEach(p => psel.append(`<option value="${p.id}">${p.name}</option>`));
+
+                // instances
+                let isel = $("#filterInstance").empty().append('<option value="">All Instances</option>');
+                data.instances.forEach(i => isel.append(`<option value="${i.id}">${i.name}</option>`));
+            });
+        }
+
+        $("#btnApplyFilter").click(function () {
+            loadPagedAlignments(1);
+        });
+
+        $("#pageSize").change(function () {
+            loadPagedAlignments(1);
+        });
+
+        function loadPagedAlignments(page) {
+            const taskId = $("#filterTask").val() || "";
+            const projectId = $("#filterProject").val() || "";
+            const instanceId = $("#filterInstance").val() || "";
+            const pageSize = $("#pageSize").val() || 10;
+
+            $.get("/TaskAlignment/GetPaged", {
+                taskId: taskId,
+                projectId: projectId,
+                instanceId: instanceId,
+                page: page,
+                pageSize: pageSize
+            }, function (res) {
+                const tbody = $("#alignmentsTable tbody").empty();
+
+                res.items.forEach(a => {
+                    let friendly = friendlyTextFromAlignment(a);
+
+                    tbody.append(`
+                        <tr>
+                            <td>${a.dtStart ?? ""}</td>
+                            <td>${a.dtEnd ?? ""}</td>
+                            <td>${a.instanceName}</td>
+                            <td>${a.taskName}</td>
+                            <td>${a.projectName}</td>
+                            <td>${escapeHtml(friendly)}</td>
+                            <td>
+                                <button class="btn btn-sm btn-primary btn-edit-align" data-id="${a.iAlignmentId}">Edit</button>
+                                <button class="btn btn-sm btn-danger btn-delete-align" data-id="${a.iAlignmentId}" data-summary="${a.taskName} → ${a.instanceName}">Delete</button>     
+                            </td>
+                        </tr>
+                    `);
+                });
+
+                renderPagination(res.totalCount, res.pageNumber, res.pageSize);
+            });
+        }
+
+        function renderPagination(total, page, pageSize) {
+            const totalPages = Math.ceil(total / pageSize);
+            const ul = $("#pagination").empty();
+
+            ul.append(`<li class="page-item ${page <= 1 ? "disabled" : ""}">
+                        <a class="page-link" href="#" data-page="${page - 1}">Prev</a>
+                       </li>`);
+
+            for (let p = 1; p <= totalPages; p++) {
+                ul.append(`<li class="page-item ${p === page ? "active" : ""}">
+                            <a class="page-link" href="#" data-page="${p}">${p}</a>
+                           </li>`);
+            }
+
+            ul.append(`<li class="page-item ${page >= totalPages ? "disabled" : ""}">
+                        <a class="page-link" href="#" data-page="${page + 1}">Next</a>
+                       </li>`);
+
+            $("#pagination .page-link").click(function (e) {
+                e.preventDefault();
+                const p = $(this).data("page");
+                if (p > 0) {
+                    loadPagedAlignments(p);
+                }
+            });
+        }
+
+
+
+
+            // helpers
+            function loadInstanceTypes() {
+                $.get("/TaskAlignment/GetInstanceTypes", function (data) {
+                    const sel = $("#selInstanceType").empty().append('<option value="">-- Select Instance Type --</option>');
+                    data.forEach(x => sel.append(`<option value="${x.id}">${x.name}</option>`));
+                });
+            }
+
+            function loadTaskTypes() {
+                $.get("/TaskAlignment/GetTaskTypes", function (data) {
+                    const sel = $("#selTaskType").empty().append('<option value="">-- Select Task Type --</option>');
+                    data.forEach(x => sel.append(`<option value="${x.id}">${x.name}</option>`));
+                });
+            }
+
+            function loadProjects() {
+                $.get("/TaskAlignment/GetProjects", function (data) {
+                    const sel = $("#selProject").empty().append('<option value="">-- None --</option>');
+                    data.forEach(p => sel.append(`<option value="${p.id}">${p.name}</option>`));
+                });
+            }
+
+            function loadAlignments(tid) {
+                if (!tid || tid === "0") {
+                    $("#alignmentsTable tbody").empty();
+                    return;
+                }
+                $.get("/TaskAlignment/GetAlignments?taskId=" + tid, function (list) {
+                    const tbody = $("#alignmentsTable tbody").empty();
+                    list.forEach(a => {
+                        let freqText = freqLabel(a.frequencyType);
+                        let friendly = friendlyTextFromAlignment(a);
+                        tbody.append(`<tr>
+                            <td>${a.dtStart ?? ""}</td>
+                            <td>${a.dtEnd ?? ""}</td>
+                            <td>${a.instanceName ?? ""}</td>
+                            <td>${a.taskName ?? ""}</td>
+                            <td>${a.projectName ?? ""}</td>
+                            <td>${freqText}</td>
+                            <td><div style="font-size:13px">${escapeHtml(friendly)}</div></td>
+                            <td>
+                                <button class="btn btn-sm btn-primary btn-edit-align" data-id="${a.iAlignmentId}">Edit</button>
+                                <button class="btn btn-sm btn-danger btn-delete-align" data-id="${a.iAlignmentId}">Delete</button>
+                            </td>
+                        </tr>`);
+                    });
+                });
+            }
+
+            function loadAllAlignments() {
+                $.get("/TaskAlignment/GetAll", function (list) {
+                    const tbody = $("#alignmentsTable tbody").empty();
+                    list.forEach(a => {
+                        let friendly = friendlyTextFromAlignment(a);
+                        tbody.append(`<tr>
+                            <td>${a.dtStart ?? ""}</td>
+                            <td>${a.dtEnd ?? ""}</td>
+                            <td>${a.instanceName ?? ""}</td>
+                            <td>${a.taskName ?? ""}</td>
+                            <td>${a.projectName ?? ""}</td>
+                            
+                            <td><div style="font-size:13px">${escapeHtml(friendly)}</div></td>
+                            <td>
+                                <button class="btn btn-sm btn-primary btn-edit-align" data-id="${a.iAlignmentId}">Edit</button>
+                                <button class="btn btn-sm btn-danger btn-delete-align" data-id="${a.iAlignmentId}">Delete</button>
+                            </td>
+                        </tr>`);
+                    });
+                });
+            }
+
+            function toggleScheduleInputs() {
+                const t = $("#freqType").val();
+                // hide all
+                $("#minutesWrap, #hoursWrap, #minuteOfHourWrap, #timePickerWrap, #weeklyDaysWrap, #monthlyDaysWrap, #specificDatesWrap, #customCronWrap")
+                    .addClass("d-none");
+
+                if (t === "1") { // minutes
+                    $("#minutesWrap").removeClass("d-none");
+                } else if (t === "2") { // hours
+                    $("#hoursWrap, #minuteOfHourWrap").removeClass("d-none");
+                } else if (t === "3") { // daily
+                    $("#timePickerWrap").removeClass("d-none");
+                } else if (t === "4") { // weekly
+                    $("#timePickerWrap, #weeklyDaysWrap").removeClass("d-none");
+                } else if (t === "5") { // monthly
+                    $("#timePickerWrap, #monthlyDaysWrap").removeClass("d-none");
+                } else if (t === "6") { // specific
+                    $("#specificDatesWrap").removeClass("d-none");
+                } else if (t === "7") { // custom
+                    $("#customCronWrap").removeClass("d-none");
+                }
+                updateCronPreview();
+            }
+
+            // Build cron string (hidden) and a friendly text user sees
+            function updateCronPreview() {
+                const cron = generateCronFromUi();
+                $("#cronExpr").val(cron);
+                const friendly = generateFriendlyFromUi();
+                $("#cronFriendly").text(friendly);
+            }
+
+            function generateCronFromUi() {
+                const type = $("#freqType").val();
+                if (type === "1") {
+                    const n = parseInt($("#repeatMinutes").val() || "15", 10);
+                    return `*/${n} * * * *`;
+                } else if (type === "2") {
+                    const h = parseInt($("#repeatHours").val() || "1", 10);
+                    const m = parseInt($("#minuteOfHour").val() || "0", 10);
+                    return `${m} */${h} * * *`;
+                } else if (type === "3") {
+                    const t = $("#timeOfDay").val() || "00:00";
+                    const parts = t.split(":");
+                    return `${parseInt(parts[1],10)} ${parseInt(parts[0],10)} * * *`;
+                } else if (type === "4") {
+                    const t = $("#timeOfDay").val() || "00:00"; const parts = t.split(":");
+                    const days = $(".weeklyDayChk:checked")
+                                    .map(function () { return $(this).val(); })
+                                    .get()
+                                    .join(",");
+
+                    if (!days) return "";
+                    return `${parseInt(parts[1],10)} ${parseInt(parts[0],10)} * * ${days}`;
+                } else if (type === "5") {
+                    const t = $("#timeOfDay").val() || "00:00"; const parts = t.split(":");
+                    const dom = $("#monthlyDays").val() || "";
+                    if (!dom) return "";
+                    return `${parseInt(parts[1],10)} ${parseInt(parts[0],10)} ${dom} * *`;
+                } else if (type === "6") {
+                    const lines = [];
+                    const text = $("#specificDates").val() || "";
+                    const rows = text.split(/\r?\n/).map(s => s.trim()).filter(s => s.length > 0);
+                    rows.forEach(r => {
+                        const dt = new Date(r);
+                        if (!isNaN(dt)) {
+                            const mm = dt.getMinutes();
+                            const hh = dt.getHours();
+                            const dom = dt.getDate();
+                            const mon = dt.getMonth() + 1;
+                            lines.push(`${mm} ${hh} ${dom} ${mon} *`);
+                        }
+                    });
+                    return lines.join("\n");
+                } else if (type === "7") {
+                    return $("#manualCron").val() || "";
+                } else {
+                    return "";
+                }
+            }
+
+            // Produce human friendly readable text from current UI selections
+            function generateFriendlyFromUi() {
+                const type = $("#freqType").val();
+                if (type === "1") {
+                    const n = parseInt($("#repeatMinutes").val() || "15", 10);
+                    return `Every ${n} minute(s)`;
+                } else if (type === "2") {
+                    const h = parseInt($("#repeatHours").val() || "1", 10);
+                    const m = parseInt($("#minuteOfHour").val() || "0", 10);
+                    return `Every ${h} hour(s) at minute ${m}`;
+                } else if (type === "3") {
+                    const t = $("#timeOfDay").val() || "00:00";
+                    return `Daily at ${t}`;
+                } else if (type === "4") {
+                    const t = $("#timeOfDay").val() || "00:00";
+                    const days = $(".weeklyDayChk:checked")
+                        .map(function () { return $(this).val(); })
+                        .get()
+                        .join(", ");
+
+                    return days ? `Weekly on ${days} at ${t}` : `Weekly (select days) at ${t}`;
+                } else if (type === "5") {
+                    const t = $("#timeOfDay").val() || "00:00";
+                    const dom = $("#monthlyDays").val() || "";
+                    return dom ? `Monthly on day(s) ${dom} at ${t}` : `Monthly (specify days) at ${t}`;
+                } else if (type === "6") {
+                    const text = $("#specificDates").val() || "";
+                    const rows = text.split(/\r?\n/).map(s => s.trim()).filter(s => s.length > 0);
+                    if (!rows.length) return "Specific dates (none)";
+                    return `Specific dates: ${rows.map(r => r).join("; ")}`;
+                } else if (type === "7") {
+                    const manual = $("#manualCron").val() || "";
+                    return manual ? `Custom: ${manual}` : "Custom cron (empty)";
+                } else {
+                    return "Not configured";
+                }
+            }
+
+            // Friendly text generator that works from server-returned alignment object (a)
+            function friendlyTextFromAlignment(a) {
+                // prefer FrequencyType + ExecutionTime when available
+                if (a.frequencyType) {
+                    const ft = parseInt(a.frequencyType, 10);
+                    switch (ft) {
+                        case 1: // Every N minutes
+                            // try to detect N from cron if possible (cron like "*/N * * * *")
+                            if (a.cron && a.cron.startsWith("*/")) {
+                                const m = a.cron.split(" ")[0].substring(2);
+                                return `Every ${m} minute(s)`;
+                            }
+                            return "Every N minutes";
+                        case 2: // Every N hours
+                            // cron like "M */N * * *"
+                            if (a.cron) {
+                                const parts = (a.cron || "").split(" ");
+                                if (parts.length >= 2) {
+                                    const minute = parts[0];
+                                    const hourPart = parts[1];
+                                    const match = hourPart.match(/^\*\/(\d+)$/);
+                                    if (match) return `Every ${match[1]} hour(s) at minute ${minute}`;
+                                }
+                            }
+                            return "Every N hours";
+                        case 3: // Daily
+                            if (a.executionTime) return `Daily at ${a.executionTime.substring(0,5)}`;
+                            // fallback try parse cron
+                            if (a.cron) {
+                                const p = a.cron.split(" ");
+                                if (p.length >= 2) return `Daily at ${pad2(p[1])}:${pad2(p[0])}`;
+                            }
+                            return "Daily";
+                        case 4: // Weekly
+                            if (a.executionTime) {
+                                // weeklyDays stored in ExtraConfigJson sometimes - but we don't have it here.
+                                // show time & fallback
+                                return `Weekly at ${a.executionTime.substring(0,5)}`;
+                            }
+                            return "Weekly";
+                        case 5:
+                            if (a.executionTime) return `Monthly at ${a.executionTime.substring(0,5)}`;
+                            return "Monthly";
+                        case 6:
+                            // specific dates: cron may be multi-line; show first few
+                            if (a.cron) {
+                                const lines = (a.cron || "").split(/\r?\n/).filter(Boolean);
+                                if (lines.length === 0) return "Specific dates (none)";
+                                // convert line back to date if possible - try parse 'm h dom mon *'
+                                const conv = lines.slice(0,3).map(l => cronLineToDate(l)).filter(Boolean);
+                                return conv.length ? `Specific: ${conv.join("; ")}` : `Specific dates (${lines.length})`;
+                            }
+                            return "Specific dates";
+                        case 7:
+                            if (a.cron) return `Custom: ${a.cron.split(/\r?\n/)[0]}`;
+                            return "Custom cron";
+                        default:
+                            return a.cron ? a.cron : "Unknown schedule";
+                    }
+                } else {
+                    // FrequencyType not provided - fallback to cron string parsing / short display
+                    if (a.cron) {
+                        // try small heuristics
+                        if (a.cron.indexOf("*/") === 0) {
+                            const m = a.cron.split(" ")[0].replace("*/", "");
+                            return `Every ${m} minute(s)`;
+                        }
+                        return a.cron.split(/\r?\n/)[0];
+                    }
+                    return "—";
+                }
+            }
+
+            // utils
+            function cronLineToDate(line) {
+                try {
+                    const p = line.trim().split(/\s+/);
+                    if (p.length < 5) return null;
+                    // MIN HOUR DOM MON DOW
+                    const min = parseInt(p[0], 10);
+                    const hr = parseInt(p[1], 10);
+                    const dom = parseInt(p[2], 10);
+                    const mon = parseInt(p[3], 10);
+                    if (isFinite(min) && isFinite(hr) && isFinite(dom) && isFinite(mon)) {
+                        // return formatted string YYYY-MM-DD HH:mm? Since year is missing can't build full date.
+                        // We'll return "DD/MM HH:MM (mon)"
+                        return `${pad2(dom)}/${pad2(mon)} ${pad2(hr)}:${pad2(min)}`;
+                    }
+                } catch { }
+                return null;
+            }
+
+            function freqLabel(ft) {
+                switch (parseInt(ft || 0, 10)) {
+                    case 1: return "Every X minutes";
+                    case 2: return "Every X hours";
+                    case 3: return "Daily";
+                    case 4: return "Weekly";
+                    case 5: return "Monthly";
+                    case 6: return "Specific Dates";
+                    case 7: return "Custom Cron";
+                    default: return "Unknown";
+                }
+            }
+
+            function pad2(v) {
+                v = v == null ? "" : v.toString();
+                return v.length === 1 ? "0" + v : v;
+            }
+
+            // simple HTML escape for safety when injecting friendly strings into table
+            function escapeHtml(text) {
+                if (!text && text !== 0) return "";
+                return String(text)
+                    .replace(/&/g, '&amp;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+            }
+
+            function showToast(message, isSuccess = true) {
+                const bg = isSuccess ? "text-bg-success" : "text-bg-danger";
+
+                const toastHtml = `
+                    <div class="toast align-items-center ${bg} border-0" role="alert">
+                        <div class="d-flex">
+                            <div class="toast-body">${message}</div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                        </div>
+                    </div>`;
+
+                let container = $("#toastContainer");
+                container.append(toastHtml);
+
+                const toastEl = container.children().last()[0];
+                const toast = new bootstrap.Toast(toastEl);
+                toast.show();
+
+                setTimeout(() => $(toastEl).remove(), 5000);
+            }
+
+        });
+    </script>
+
+}

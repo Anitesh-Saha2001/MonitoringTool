@@ -1,0 +1,57 @@
+﻿@model IEnumerable<Microsoft.AspNetCore.Identity.IdentityRole>
+
+@{
+    ViewData["Title"] = "Role Management";
+}
+
+<h4 class="mb-3"><i class="bi bi-shield-lock"></i> Role Management</h4>
+
+<div class="mb-3 text-end">
+    <a asp-action="Create" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus"></i> Create Role
+    </a>
+</div>
+
+<table class="table table-bordered table-striped compact-table">
+    <thead class="table-dark">
+        <tr>
+            <th>Role Name</th>
+            <th class="text-center" style="width: 160px;">Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var role in Model)
+        {
+            <tr>
+                <td>@role.Name</td>
+                <td class="text-center">
+                    <div class="action-btn-group">
+                        <a asp-action="Edit" asp-route-id="@role.Id" class="btn btn-warning btn-sm">Edit</a>
+
+                        <a asp-action="Delete" asp-route-id="@role.Id" class="btn btn-danger btn-sm">
+                            Delete
+                        </a>
+                    </div>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<style>
+    .compact-table td, .compact-table th {
+        padding: 6px 8px !important;
+        font-size: 13px !important;
+    }
+
+    .btn-xs {
+        padding: 2px 6px;
+        font-size: 12px;
+    }
+
+    .action-btn-group {
+        display: flex;
+        gap: 5px;
+        justify-content: center;
+    }
+</style>

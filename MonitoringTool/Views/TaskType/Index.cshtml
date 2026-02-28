@@ -1,0 +1,199 @@
+﻿@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Task Types";
+}
+
+<h4 class="mb-3">Task Types</h4>
+
+<div id="alert-container"></div>
+
+<div class="mb-3 text-end">
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addModal">
+        <i class="bi bi-plus-lg"></i> Add Task Type
+    </button>
+</div>
+
+<table class="table table-bordered table-striped" id="taskTypeTable">
+    <thead class="table-light">
+        <tr>
+            <th>Name</th>
+            <th>Description</th>
+            <th>Created On</th>
+            <th style="width:150px;">Actions</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<!-- ADD MODAL -->
+<div class="modal fade" id="addModal">
+    <div class="modal-dialog">
+        <form id="addForm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Task Type</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Name</label>
+                        <input class="form-control" id="addName" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" id="addDesc"></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal fade" id="editModal">
+    <div class="modal-dialog">
+        <form id="editForm">
+            <input type="hidden" id="editId" />
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Task Type</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Name</label>
+                        <input class="form-control" id="editName" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" id="editDesc"></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Update</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- DELETE MODAL -->
+<div class="modal fade" id="deleteModal">
+    <div class="modal-dialog">
+        <form id="deleteForm">
+            <input type="hidden" id="deleteId" />
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Delete Task Type</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    Are you sure you want to delete this task type?
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        $(function () {
+            loadTaskTypes();
+
+            function loadTaskTypes() {
+                $.get("/TaskType/GetAll", function (data) {
+                    const tbody = $("#taskTypeTable tbody");
+                    tbody.empty();
+                    data.forEach(t => {
+                        tbody.append(`
+                            <tr>
+                                <td>${t.name}</td>
+                                <td>${t.desc ?? ""}</td>
+                                <td>${t.createdOn ?? ""}</td>
+                                <td>
+                                    <button class="btn btn-warning btn-sm" onclick="editItem(${t.id})">Edit</button>
+                                    <button class="btn btn-danger btn-sm" onclick="deleteItem(${t.id})">Delete</button>
+                                </td>
+                            </tr>
+                        `);
+                    });
+                });
+            }
+
+            // ADD
+            $("#addForm").submit(function (e) {
+                e.preventDefault();
+                $.post("/TaskType/CreateAjax", {
+                    name: $("#addName").val(),
+                    desc: $("#addDesc").val()
+                }).done(res => {
+                    showAlert(res.message, res.success);
+                    $("#addModal").modal("hide");
+                    loadTaskTypes();
+                });
+            });
+
+            // EDIT
+            window.editItem = function (id) {
+                $.get("/TaskType/GetByIdAjax?id=" + id, function (t) {
+                    $("#editId").val(t.id);
+                    $("#editName").val(t.name);
+                    $("#editDesc").val(t.desc);
+                    $("#editModal").modal("show");
+                });
+            };
+
+            $("#editForm").submit(function (e) {
+                e.preventDefault();
+                $.post("/TaskType/UpdateAjax", {
+                    id: $("#editId").val(),
+                    name: $("#editName").val(),
+                    desc: $("#editDesc").val()
+                }).done(res => {
+                    showAlert(res.message, res.success);
+                    $("#editModal").modal("hide");
+                    loadTaskTypes();
+                });
+            });
+
+            // DELETE
+            window.deleteItem = function (id) {
+                $("#deleteId").val(id);
+                $("#deleteModal").modal("show");
+            };
+
+            $("#deleteForm").submit(function (e) {
+                e.preventDefault();
+                $.post("/TaskType/DeleteAjax", { id: $("#deleteId").val() })
+                .done(res => {
+                    showAlert(res.message, res.success);
+                    $("#deleteModal").modal("hide");
+                    loadTaskTypes();
+                });
+            });
+
+            function showAlert(msg, ok) {
+                $("#alert-container").html(`
+                    <div class="alert ${ok ? "alert-success" : "alert-danger"}">${msg}</div>
+                `);
+                setTimeout(() => $("#alert-container").empty(), 3000);
+            }
+        });
+    </script>
+}

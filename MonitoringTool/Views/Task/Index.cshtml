@@ -1,0 +1,250 @@
+﻿@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Tasks";
+}
+
+<h4 class="mb-3">Tasks</h4>
+
+<div id="alert-container"></div>
+
+<!-- Dropdown -->
+<div class="row mb-3">
+    <div class="col-md-4">
+        <label class="form-label">Select Task Type</label>
+        <select class="form-select form-select-sm" id="taskTypeDropdown">
+            <option value="">-- Select Task Type --</option>
+        </select>
+    </div>
+
+    <div class="col-md-8 d-flex justify-content-end align-items-end">
+        <button class="btn btn-primary btn-sm" id="btnAdd" disabled data-bs-toggle="modal" data-bs-target="#addModal">
+            <i class="bi bi-plus-lg"></i> Add Task
+        </button>
+    </div>
+</div>
+
+<table class="table table-bordered table-striped" id="taskTable">
+    <thead class="table-light">
+        <tr>
+            <th>Task Name</th>
+            <th>Description</th>
+            <th>Activity Type</th>
+            <th>Created On</th>
+            <th style="width:200px;">Actions</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<!-- ADD MODAL -->
+<div class="modal fade" id="addModal">
+    <div class="modal-dialog">
+        <form id="addForm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Task</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Task Name</label>
+                        <input class="form-control" id="addName" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" id="addDesc"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Activity Type</label>
+                        <input class="form-control" id="addActivity" />
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal fade" id="editModal">
+    <div class="modal-dialog">
+        <form id="editForm">
+            <input type="hidden" id="editId" />
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Task</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Task Name</label>
+                        <input class="form-control" id="editName" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" id="editDesc"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Activity Type</label>
+                        <input class="form-control" id="editActivity" />
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Update</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- DELETE MODAL -->
+<div class="modal fade" id="deleteModal">
+    <div class="modal-dialog">
+        <form id="deleteForm">
+            <input type="hidden" id="deleteId" />
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Delete Task</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    Are you sure you want to delete this task?
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        $(function () {
+
+            loadTaskTypes();
+
+            function loadTaskTypes() {
+                $.get("/TaskType/GetAll", function (types) {
+                    const dd = $("#taskTypeDropdown");
+                    dd.empty().append(`<option value="">-- Select Task Type --</option>`);
+
+                    types.forEach(t => {
+                        dd.append(`<option value="${t.id}">${t.name}</option>`);
+                    });
+                });
+            }
+
+            $("#taskTypeDropdown").change(function () {
+                let typeId = $(this).val();
+                $("#btnAdd").prop("disabled", !typeId);
+
+                if (typeId)
+                    loadTasks(typeId);
+                else
+                    $("#taskTable tbody").empty();
+            });
+
+            function loadTasks(typeId) {
+                $.get("/Task/GetAll?taskTypeId=" + typeId, function (data) {
+                    const tbody = $("#taskTable tbody");
+                    tbody.empty();
+                    data.forEach(t => {
+                        tbody.append(`
+                            <tr>
+                                <td>${t.sTaskName}</td>
+                                <td>${t.sTaskDescription ?? ""}</td>
+                                <td>${t.activityType ?? ""}</td>
+                                <td>${t.dtCrtdOn ?? ""}</td>
+                                <td>
+                                    <button class="btn btn-warning btn-sm" onclick="editTask(${t.iTaskId})">Edit</button>
+                                    <button class="btn btn-danger btn-sm" onclick="deleteTask(${t.iTaskId})">Delete</button>
+                                </td>
+                            </tr>
+                        `);
+                    });
+                });
+            }
+
+            // ADD
+            $("#addForm").submit(function (e) {
+                e.preventDefault();
+                const typeId = $("#taskTypeDropdown").val();
+
+                $.post("/Task/CreateAjax", {
+                    sTaskName: $("#addName").val(),
+                    sTaskDescription: $("#addDesc").val(),
+                    activityType: $("#addActivity").val(),
+                    taskTypeId: typeId
+                }).done(res => {
+                    showAlert(res.message, res.success);
+                    $("#addModal").modal("hide");
+                    loadTasks(typeId);
+                });
+            });
+
+            // EDIT
+            window.editTask = function (id) {
+                $.get("/Task/GetByIdAjax?id=" + id, function (t) {
+                    $("#editId").val(t.iTaskId);
+                    $("#editName").val(t.sTaskName);
+                    $("#editDesc").val(t.sTaskDescription);
+                    $("#editActivity").val(t.activityType);
+                    $("#editModal").modal("show");
+                });
+            };
+
+            $("#editForm").submit(function (e) {
+                e.preventDefault();
+
+                $.post("/Task/UpdateAjax", {
+                    iTaskId: $("#editId").val(),
+                    sTaskName: $("#editName").val(),
+                    sTaskDescription: $("#editDesc").val(),
+                    activityType: $("#editActivity").val()
+                }).done(res => {
+                    showAlert(res.message, res.success);
+                    $("#editModal").modal("hide");
+                    loadTasks($("#taskTypeDropdown").val());
+                });
+            });
+
+            // DELETE
+            window.deleteTask = function (id) {
+                $("#deleteId").val(id);
+                $("#deleteModal").modal("show");
+            };
+
+            $("#deleteForm").submit(function (e) {
+                e.preventDefault();
+                const typeId = $("#taskTypeDropdown").val();
+
+                $.post("/Task/DeleteAjax", { id: $("#deleteId").val() })
+                .done(res => {
+                    showAlert(res.message, res.success);
+                    $("#deleteModal").modal("hide");
+                    loadTasks(typeId);
+                });
+            });
+
+            function showAlert(msg, ok) {
+                $("#alert-container").html(`
+                    <div class="alert ${ok ? "alert-success" : "alert-danger"}">${msg}</div>
+                `);
+                setTimeout(() => $("#alert-container").empty(), 3000);
+            }
+        });
+    </script>
+}

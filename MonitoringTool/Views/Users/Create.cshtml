@@ -1,0 +1,160 @@
+﻿@{
+    ViewData["Title"] = "Create User";
+}
+
+<h4 class="mb-3"><i class="bi bi-person-plus"></i> Create User</h4>
+
+<!-- Toast container -->
+<div aria-live="polite" aria-atomic="true" class="position-relative">
+    <div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer"></div>
+</div>
+
+<div class="row">
+    <div class="col-md-7">
+        <div class="card p-3 shadow-sm">
+
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+
+                <h4 class="mb-4">Create User</h4>
+
+                <!-- SERVER-SIDE ERROR -->
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger">
+                        @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                        {
+                            <div>@error.ErrorMessage</div>
+                        }
+                    </div>
+                }
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">First Name</label>
+                        <input type="text" name="firstName" id="firstName"
+                               class="form-control"
+                               value="@ViewData["firstName"]"
+                               placeholder="Enter first name" />
+
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Last Name</label>
+                        <input type="text" name="lastName" id="lastName"
+                               class="form-control"
+                               value="@ViewData["lastName"]"
+                               placeholder="Enter last name" />
+
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Username</label>
+                        <input type="text" name="username" id="username"
+                               class="form-control"
+                               value="@ViewData["username"]"
+                               placeholder="Enter username" />
+
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" id="email" 
+                               class="form-control"
+                               value="@ViewData["email"]"
+                               placeholder="Enter email" />
+
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input type="password" name="password" id="password" class="form-control" placeholder="Enter password" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Select Role</label>
+                    <select name="role" id="roleDropdown" class="form-select">
+                        @foreach (var role in ViewBag.Roles)
+                        {
+                            <option value="@role">@role</option>
+                        }
+                    </select>
+                </div>
+                <div class="d-flex justify-content-end">
+                    <button type="button" class="btn btn-primary btn-sm me-1" onclick="validateAndSubmit()">
+                        <i class="bi bi-person-plus"></i> Create User
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary btn-sm">Back</a>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+
+        // ⭐ Show toast notification
+        function showToast(message, success = true) {
+            let toastId = "toast_" + Date.now();
+
+            let toastHtml = `
+                <div id="${toastId}" class="toast align-items-center text-white ${success ? "bg-success" : "bg-danger"} border-0"
+                     role="alert" aria-live="assertive" aria-atomic="true">
+                    <div class="d-flex">
+                        <div class="toast-body">${message}</div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto"
+                                data-bs-dismiss="toast" aria-label="Close"></button>
+                    </div>
+                </div>`;
+
+            $("#toastContainer").append(toastHtml);
+
+            let toastElement = document.getElementById(toastId);
+            let toast = new bootstrap.Toast(toastElement);
+            toast.show();
+
+            setTimeout(() => toastElement.remove(), 5000);
+        }
+
+        // ⭐ Client-side validation BEFORE submit
+        function validateAndSubmit() {
+            let first = $("#firstName").val().trim();
+            let last = $("#lastName").val().trim();
+            let username = $("#username").val().trim();
+            let email = $("#email").val().trim();
+            let password = $("#password").val().trim();
+
+            if (first === "") return showToast("First Name is required", false);
+            if (username === "") return showToast("Username is required", false);
+            if (email === "") return showToast("Email is required", false);
+            if (password === "") return showToast("Password is required", false);
+
+
+
+            // If valid → submit form
+            $("form").submit();
+        }
+
+        // ⭐ Show toast if redirected with success query
+        @if (TempData["Success"] != null)
+        {
+                <text>
+                    showToast("@TempData["Success"]", true);
+                </text>
+        }
+
+        @if (TempData["Error"] != null)
+        {
+                <text>
+                    showToast("@TempData["Error"]", false);
+                </text>
+        }
+
+    </script>
+}
